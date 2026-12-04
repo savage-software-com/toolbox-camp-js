@@ -1,0 +1,1301 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Toolbox Camp sign-up API",
+    "version": "1.0.0",
+    "description": "Everything a form needs to sign people up for a team's event in Camp: the open events, the form of one (its meals, the age groups, diets and allergens in the visitor's language, and the text of the consent), signing up, and the household's own sign-up through the code of the link in its mail.\n\nA sign-up counts once confirmed: by the click on the link in the mail, which comes back to the team's page with `?camp=CODE`. Until then it holds its places for 48 hours, with one reminder after 24; then Camp erases it. Diets, allergies and notes need consent (`people[].consent`), from a parent for anyone under 18; Camp keeps them encrypted and erases them 30 days after the event.\n\nEvery request sends a key of the team as `Authorization: Bearer …`. A public key (`camp_pk_`) works only from the team's own sites, in a browser; a secret key (`camp_sk_`) works only from a server, and is needed for the team's own part. Camp's own sign-up page sends the token of the event's page as `Camp-Page` instead. The API never gives the details of other people: counts are per meal, never per person.\n\nTimes are in RFC 3339 (UTC), days as YYYY-MM-DD. Messages are in the language of `Accept-Language` (nl, it, en). Changes that would break a form come in /api/v2.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://camp.savage-software.com/api/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "events",
+      "description": "The open events and their forms."
+    },
+    {
+      "name": "signups",
+      "description": "Signing up, and one's own sign-up by the code of its link."
+    },
+    {
+      "name": "team",
+      "description": "The team's own part, with the secret key only."
+    }
+  ],
+  "security": [
+    {
+      "key": []
+    },
+    {
+      "page": []
+    }
+  ],
+  "paths": {
+    "/events": {
+      "get": {
+        "operationId": "listEvents",
+        "tags": [
+          "events"
+        ],
+        "summary": "The team's events that take sign-ups today.",
+        "responses": {
+          "200": {
+            "description": "The open events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Events"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/events/{event}": {
+      "get": {
+        "operationId": "getEvent",
+        "tags": [
+          "events"
+        ],
+        "summary": "The form of an event.",
+        "responses": {
+          "200": {
+            "description": "The form.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventForm"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Event"
+          }
+        ]
+      }
+    },
+    "/events/{event}/signups": {
+      "post": {
+        "operationId": "signUp",
+        "tags": [
+          "signups"
+        ],
+        "summary": "Sign a household up; it waits for the click on the link in its mail.",
+        "description": "The answer is the same for an address that signed up before for this event: that sign-up gets its link again, and nothing else changes. So nobody learns from the answer who signed up.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The link is on its way.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckMail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Event"
+          }
+        ]
+      }
+    },
+    "/signups/confirm": {
+      "post": {
+        "operationId": "confirmSignup",
+        "tags": [
+          "signups"
+        ],
+        "summary": "Confirm the sign-up of the code in the link; later it shows it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The confirmed sign-up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnSignupAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/signups/link": {
+      "post": {
+        "operationId": "sendLink",
+        "tags": [
+          "signups"
+        ],
+        "summary": "Mail the link of a sign-up again; the answer is the same whether the address signed up or not.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "If the address signed up, its link is on its way.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckMail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/signups/current": {
+      "get": {
+        "operationId": "getOwnSignup",
+        "tags": [
+          "signups"
+        ],
+        "summary": "One's own sign-up.",
+        "responses": {
+          "200": {
+            "description": "The sign-up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnSignupAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signup"
+          }
+        ]
+      },
+      "put": {
+        "operationId": "changeOwnSignup",
+        "tags": [
+          "signups"
+        ],
+        "summary": "Change one's own sign-up, while the event takes sign-ups; its state stays.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The changed sign-up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnSignupAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signup"
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "cancelOwnSignup",
+        "tags": [
+          "signups"
+        ],
+        "summary": "Cancel one's own sign-up: its people and their diets go at once.",
+        "responses": {
+          "204": {
+            "description": "Cancelled."
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signup"
+          }
+        ]
+      }
+    },
+    "/signups/{signup}": {
+      "get": {
+        "operationId": "getSignupStatus",
+        "tags": [
+          "signups"
+        ],
+        "summary": "The state of a sign-up of the team, without anything else.",
+        "responses": {
+          "200": {
+            "description": "Its state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "name": "signup",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/events/{event}/signups/by-ref/{ref}": {
+      "put": {
+        "operationId": "putSignupByRef",
+        "tags": [
+          "team"
+        ],
+        "summary": "Keep a sign-up from the team's own system under its own code: confirmed at once, and changed in place when sent again.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByRefAnswer"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "New.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ByRefAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Event"
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "description": "The sign-up's own code in the team's system.",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ]
+      }
+    },
+    "/events/{event}/counts": {
+      "get": {
+        "operationId": "getCounts",
+        "tags": [
+          "team"
+        ],
+        "summary": "The numbers of an event per meal, of the confirmed sign-ups: never per person.",
+        "responses": {
+          "200": {
+            "description": "The numbers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Counts"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Event"
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "key": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "camp_pk_… from the team's sites, camp_sk_… from a server."
+      },
+      "page": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Camp-Page",
+        "description": "The token of an event's own sign-up page, on Camp's own page only."
+      }
+    },
+    "parameters": {
+      "Event": {
+        "name": "event",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "Signup": {
+        "name": "Camp-Signup",
+        "in": "header",
+        "required": true,
+        "description": "The code of the link in the mail (?camp=…).",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "What went wrong.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "required": [
+          "error",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "bad_key",
+              "origin",
+              "secret_in_browser",
+              "secret_key",
+              "too_many",
+              "bad_json",
+              "invalid",
+              "consent",
+              "not_found",
+              "closed",
+              "full",
+              "expired",
+              "failed"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "A sentence in the language asked."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Per field what is wrong, such as people.0.consent."
+          }
+        }
+      },
+      "EventSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "place",
+          "starts_on",
+          "ends_on",
+          "signup_until",
+          "places_left"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "place": {
+            "type": "string"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "signup_until": {
+            "type": "string",
+            "format": "date",
+            "description": "Sign-ups close at the end of this day."
+          },
+          "places_left": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many more people may come; null for no limit."
+          }
+        }
+      },
+      "Events": {
+        "type": "object",
+        "required": [
+          "events"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventSummary"
+            }
+          }
+        }
+      },
+      "Code": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "In the language asked."
+          }
+        }
+      },
+      "Meal": {
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "moment",
+          "title",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "moment": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "snack",
+              "dinner"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "As a form shows it, such as «vr 9 jul · diner»."
+          }
+        }
+      },
+      "Consent": {
+        "type": "object",
+        "required": [
+          "version",
+          "text",
+          "minors"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "Send it back with the consent; a new text asks again."
+          },
+          "text": {
+            "type": "string"
+          },
+          "minors": {
+            "type": "string"
+          }
+        }
+      },
+      "EventForm": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "place",
+          "starts_on",
+          "ends_on",
+          "signup_until",
+          "places_left",
+          "country",
+          "language",
+          "open",
+          "confirm_by",
+          "meals",
+          "age_groups",
+          "diets",
+          "allergens",
+          "consent"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "place": {
+            "type": "string"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "signup_until": {
+            "type": "string",
+            "format": "date"
+          },
+          "places_left": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "nl",
+              "it"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "nl",
+              "it",
+              "en"
+            ],
+            "description": "The language the form opens in."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Whether it takes sign-ups today."
+          },
+          "confirm_by": {
+            "type": "string",
+            "enum": [
+              "click",
+              "payment"
+            ]
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Meal"
+            }
+          },
+          "age_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Code"
+            }
+          },
+          "diets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Code"
+            }
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Code"
+            }
+          },
+          "consent": {
+            "$ref": "#/components/schemas/Consent"
+          }
+        }
+      },
+      "Allergy": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "One of the allergens of the form."
+          },
+          "severe": {
+            "type": "boolean",
+            "description": "Traces count too, and the allergen on the table at all warns."
+          }
+        }
+      },
+      "ConsentInput": {
+        "type": "object",
+        "required": [
+          "given",
+          "by",
+          "version"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "given": {
+            "type": "boolean"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "self",
+              "parent"
+            ],
+            "description": "parent for anyone under 18."
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "PersonInput": {
+        "type": "object",
+        "required": [
+          "label",
+          "age_group"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "A first name, or a label such as «kind 1»."
+          },
+          "age_group": {
+            "type": "string",
+            "enum": [
+              "adult",
+              "teen",
+              "child",
+              "toddler"
+            ]
+          },
+          "meals": {
+            "description": "\"all\", or the IDs of the meals they eat."
+          },
+          "own_food": {
+            "type": "boolean"
+          },
+          "diets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diet_other": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "With the diet other."
+          },
+          "allergies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Allergy"
+            }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "consent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConsentInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Needed when diets, allergies or a note are given."
+          }
+        }
+      },
+      "SignupInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "people"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Needed, except from the team's own system."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "nl",
+              "it",
+              "en"
+            ],
+            "description": "Of the mail; the request's when absent."
+          },
+          "people": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/PersonInput"
+            }
+          }
+        }
+      },
+      "CheckMail": {
+        "type": "object",
+        "required": [
+          "next"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "next": {
+            "type": "string",
+            "enum": [
+              "check_mail"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Until when a new sign-up waits for its click."
+          }
+        }
+      },
+      "CodeInput": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "LinkInput": {
+        "type": "object",
+        "required": [
+          "event",
+          "email"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "OwnPerson": {
+        "type": "object",
+        "required": [
+          "label",
+          "age_group",
+          "meals",
+          "own_food",
+          "diets",
+          "diet_other",
+          "allergies",
+          "note"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "age_group": {
+            "type": "string",
+            "enum": [
+              "adult",
+              "teen",
+              "child",
+              "toddler"
+            ]
+          },
+          "meals": {
+            "description": "\"all\", or the IDs of the meals they eat."
+          },
+          "own_food": {
+            "type": "boolean"
+          },
+          "diets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diet_other": {
+            "type": "string"
+          },
+          "allergies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Allergy"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "consent_by": {
+            "type": "string",
+            "enum": [
+              "self",
+              "parent",
+              "organiser"
+            ]
+          }
+        }
+      },
+      "OwnSignup": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "name",
+          "email",
+          "language",
+          "people",
+          "event",
+          "changeable"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting_click",
+              "waiting_payment",
+              "confirmed"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "nl",
+              "it",
+              "en"
+            ]
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnPerson"
+            }
+          },
+          "event": {
+            "type": "object",
+            "required": [
+              "id",
+              "title"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "changeable": {
+            "type": "boolean",
+            "description": "Whether the event still takes changes."
+          }
+        }
+      },
+      "OwnSignupAnswer": {
+        "type": "object",
+        "required": [
+          "signup"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "signup": {
+            "$ref": "#/components/schemas/OwnSignup"
+          }
+        }
+      },
+      "StatusAnswer": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting_click",
+              "waiting_payment",
+              "confirmed",
+              "cancelled"
+            ]
+          }
+        }
+      },
+      "ByRefAnswer": {
+        "type": "object",
+        "required": [
+          "signup"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "signup": {
+            "type": "object",
+            "required": [
+              "id",
+              "status",
+              "ref"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "confirmed"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Counts": {
+        "type": "object",
+        "required": [
+          "people",
+          "signups",
+          "waiting",
+          "erased",
+          "meals"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "people": {
+            "type": "integer",
+            "description": "Confirmed people."
+          },
+          "signups": {
+            "type": "integer",
+            "description": "Confirmed sign-ups."
+          },
+          "waiting": {
+            "type": "integer",
+            "description": "People of sign-ups that wait for their click."
+          },
+          "erased": {
+            "type": "boolean",
+            "description": "Whether the diets and allergies are gone (30 days after the event)."
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MealCount"
+            }
+          }
+        }
+      },
+      "MealCount": {
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "moment",
+          "eaters",
+          "own_food",
+          "portions",
+          "waiting",
+          "ages",
+          "diets",
+          "allergies",
+          "severe"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "moment": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "snack",
+              "dinner"
+            ]
+          },
+          "eaters": {
+            "type": "integer"
+          },
+          "own_food": {
+            "type": "integer"
+          },
+          "portions": {
+            "type": "number",
+            "description": "In adult portions: a child 0.6, a toddler 0.3."
+          },
+          "waiting": {
+            "type": "integer"
+          },
+          "ages": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "diets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "allergies": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "severe": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    }
+  }
+}

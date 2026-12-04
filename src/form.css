@@ -1,0 +1,226 @@
+/* The look of Camp's sign-up form (form-v1.js), inside its shadow root. A
+   site sets --camp-accent, --camp-radius and --camp-font on the element;
+   on Camp's own page the toolbox's colours come through. */
+:host {
+  display: block;
+}
+
+.camp {
+  --accent: var(--camp-accent, var(--tb-primary, #1f6f50));
+  --on-accent: var(--camp-on-accent, var(--tb-on-primary, #fff));
+  --ink: var(--camp-ink, var(--tb-ink, #17212b));
+  --muted: var(--camp-muted, var(--tb-muted, #5c6670));
+  --line: var(--camp-line, var(--tb-line, #d9dee3));
+  --surface: var(--camp-surface, var(--tb-surface, #fff));
+  --bad: var(--camp-bad, var(--tb-bad, #b42318));
+  --radius: var(--camp-radius, 10px);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--camp-font, inherit);
+  line-height: 1.5;
+  max-width: 44rem;
+}
+
+.camp * {
+  box-sizing: border-box;
+}
+.camp [hidden] {
+  display: none;
+}
+
+.camp__form {
+  display: grid;
+  gap: 1rem;
+}
+.camp__title {
+  font-size: 1.35rem;
+  margin: 0 0 0.5rem;
+}
+.camp__field {
+  display: grid;
+  gap: 0.3rem;
+}
+.camp__label {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 0;
+}
+.camp__legend {
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+.camp__muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.camp__input {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 0.7);
+  padding: 0.55rem 0.7rem;
+}
+.camp__input:disabled {
+  opacity: 0.7;
+}
+
+.camp__fieldset,
+.camp__person {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem 1rem;
+  margin: 0;
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+.camp__people {
+  display: grid;
+  gap: 0.9rem;
+}
+.camp__row {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.camp__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+.camp__choices--allergies {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.3rem 1rem;
+}
+.camp__check {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+.camp__check input {
+  margin-top: 0.3rem;
+  accent-color: var(--accent);
+}
+.camp__allergy {
+  display: grid;
+}
+.camp__severe {
+  font-size: 0.85rem;
+  color: var(--bad);
+  margin-left: 1.4rem;
+  display: inline-flex;
+  gap: 0.35rem;
+}
+.camp__severe input {
+  accent-color: var(--bad);
+}
+.camp__consent {
+  border-left: 3px solid var(--accent);
+  padding: 0.2rem 0 0.2rem 0.8rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.camp__consent p {
+  margin: 0;
+}
+
+.camp__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.camp__button {
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: calc(var(--radius) * 0.7);
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+}
+.camp__button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.camp__button--ghost {
+  background: transparent;
+  color: var(--accent);
+}
+.camp__button--danger {
+  background: var(--bad);
+  border-color: var(--bad);
+}
+.camp__link {
+  font: inherit;
+  background: none;
+  border: 0;
+  color: var(--bad);
+  text-decoration: underline;
+  cursor: pointer;
+  justify-self: start;
+  padding: 0;
+}
+
+.camp__error {
+  display: block;
+  color: var(--bad);
+  font-size: 0.88rem;
+  margin-top: 0.25rem;
+}
+.camp__problem {
+  color: var(--bad);
+  font-weight: 600;
+  margin: 0.3rem 0;
+}
+.camp__done {
+  font-weight: 600;
+}
+
+.camp__summary {
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.camp__note {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-style: italic;
+  white-space: pre-line;
+}
+.camp__lost {
+  margin-top: 1.2rem;
+  font-size: 0.92rem;
+}
+.camp__lost summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.camp__again {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.camp__again .camp__input {
+  flex: 1 1 14rem;
+  width: auto;
+}
+.camp__again p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.camp__input:focus-visible,
+.camp__button:focus-visible,
+.camp input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
