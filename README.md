@@ -50,6 +50,18 @@ team's own system under their own code (`putByRef`), and reads the numbers
 per meal (`counts`). A refusal is a `CampError` with `code`, `message` (in
 the language asked) and `fields`.
 
+## Languages
+
+Camp's own messages and names come in `nl`, `en` or `it` (`language`, or
+`lang` on the form). The titles of an event and its meals come in one of
+the team's languages (chosen at Account) when the team translated them,
+such as `da`: `contentLanguage` in the client, `content-lang` on the form.
+The client sends both as `Accept-Language: da, nl;q=0.9`.
+
+```js
+const camp = createCampClient({ key: 'camp_pk_…', language: 'en', contentLanguage: 'da' });
+```
+
 `openapi.json` is the contract of the API; `npm run sync` takes it and the
 form from Camp's repository next to this one.
 

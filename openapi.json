@@ -3,7 +3,7 @@
   "info": {
     "title": "Toolbox Camp sign-up API",
     "version": "1.0.0",
-    "description": "Everything a form needs to sign people up for a team's event in Camp: the open events, the form of one (its meals, the age groups, diets and allergens in the visitor's language, and the text of the consent), signing up, and the household's own sign-up through the code of the link in its mail.\n\nA sign-up counts once confirmed: by the click on the link in the mail, which comes back to the team's page with `?camp=CODE`. Until then it holds its places for 48 hours, with one reminder after 24; then Camp erases it. Diets, allergies and notes need consent (`people[].consent`), from a parent for anyone under 18; Camp keeps them only with that consent and erases them 30 days after the event.\n\nEvery request sends a key of the team as `Authorization: Bearer …`. A public key (`camp_pk_`) works only from the team's own sites, in a browser; a secret key (`camp_sk_`) works only from a server, and is needed for the team's own part. Camp's own sign-up page sends the token of the event's page as `Camp-Page` instead. The API never gives the details of other people: counts are per meal, never per person.\n\nTimes are in RFC 3339 (UTC), days as YYYY-MM-DD. Messages are in the language of `Accept-Language` (nl, it, en). Changes that would break a form come in /api/v2.",
+    "description": "Everything a form needs to sign people up for a team's event in Camp: the open events, the form of one (its meals, the age groups, diets and allergens in the visitor's language, and the text of the consent), signing up, and the household's own sign-up through the code of the link in its mail.\n\nA sign-up counts once confirmed: by the click on the link in the mail, which comes back to the team's page with `?camp=CODE`. Until then it holds its places for 48 hours, with one reminder after 24; then Camp erases it. Diets, allergies and notes need consent (`people[].consent`), from a parent for anyone under 18; Camp keeps them only with that consent and erases them 30 days after the event.\n\nEvery request sends a key of the team as `Authorization: Bearer …`. A public key (`camp_pk_`) works only from the team's own sites, in a browser; a secret key (`camp_sk_`) works only from a server, and is needed for the team's own part. Camp's own sign-up page sends the token of the event's page as `Camp-Page` instead. The API never gives the details of other people: counts are per meal, never per person.\n\nTimes are in RFC 3339 (UTC), days as YYYY-MM-DD. Messages are in the language of `Accept-Language` (nl, it, en). The titles of an event and its meals are in one of the languages the team chose at Account, such as da, when the team translated them and `Accept-Language` asks for it (`da, nl;q=0.9`); `Content-Language` says which. Changes that would break a form come in /api/v2.",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -109,7 +109,7 @@
           "signups"
         ],
         "summary": "Sign a household up; it waits for the click on the link in its mail.",
-        "description": "The answer is the same for an address that signed up before for this event: that sign-up gets its link again, and nothing else changes. So nobody learns from the answer who signed up.",
+        "description": "The answer is the same for an address that signed up before for this event: that sign-up gets its link again, and nothing else changes. So nobody learns from the answer who signed up. A sign-up holds its places while it waits for its click; from one visitor's address (a public key or the page) at most three of an event wait at a time, and a fourth answers 429 too_many until one is confirmed or expires. A secret key, the team's own server, has no such bound.",
         "requestBody": {
           "required": true,
           "content": {
@@ -542,6 +542,7 @@
               "origin",
               "secret_in_browser",
               "secret_key",
+              "ended",
               "too_many",
               "bad_json",
               "invalid",

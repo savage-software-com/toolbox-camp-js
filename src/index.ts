@@ -13,6 +13,19 @@
  * `@savage-software/toolbox-camp/form` (the element <camp-signup>).
  */
 
+/** A language of Camp's own messages and names. */
+export type MessageLanguage = 'nl' | 'it' | 'en';
+
+/**
+ * A language to ask for, such as da: the titles of an event and its meals
+ * come in it when the team translated them (in one of the languages it
+ * chose at Account); Camp's own messages when it is nl, it or en.
+ */
+export type Language = MessageLanguage | (string & {});
+
+/** The languages of Camp's own messages. */
+export const LANGUAGES = ['nl', 'it', 'en'] as const satisfies readonly MessageLanguage[];
+
 /** A code of Camp's with its name in the language asked. */
 export interface Code {
   code: string;
@@ -43,7 +56,7 @@ export interface EventSummary {
 /** Everything a form needs of an event. */
 export interface EventForm extends EventSummary {
   country: 'nl' | 'it';
-  language: 'nl' | 'it' | 'en';
+  language: MessageLanguage;
   open: boolean;
   confirm_by: 'click' | 'payment';
   meals: Meal[];
@@ -79,7 +92,7 @@ export interface SignupInput {
   name: string;
   /** Needed, except from the team's own system. */
   email?: string;
-  language?: 'nl' | 'it' | 'en';
+  language?: MessageLanguage;
   people: PersonInput[];
 }
 
@@ -89,7 +102,7 @@ export interface OwnSignup {
   status: 'waiting_click' | 'waiting_payment' | 'confirmed';
   name: string;
   email: string;
-  language: 'nl' | 'it' | 'en';
+  language: MessageLanguage;
   people: (Required<Omit<PersonInput, 'consent'>> & { consent_by?: 'self' | 'parent' | 'organiser' })[];
   event: { id: string; title: string };
   changeable: boolean;
@@ -129,6 +142,7 @@ export const ERROR_CODES = [
   'origin',
   'secret_in_browser',
   'secret_key',
+  'ended',
   'too_many',
   'bad_json',
   'invalid',
@@ -171,7 +185,13 @@ export interface CampOptions {
   /** The token of an event's own sign-up page, on Camp's own page only. */
   page?: string;
   /** The language of the names and messages: nl, it or en. */
-  language?: 'nl' | 'it' | 'en';
+  language?: Language;
+  /**
+   * The language of the titles of an event and its meals, such as da: one
+   * of the languages the team chose at Account. They come in it when the
+   * team translated them, otherwise as the team wrote them.
+   */
+  contentLanguage?: Language;
   /** Camp's API; https://camp.savage-software.com/api/v1 when absent. */
   baseUrl?: string;
   /** The fetch to use; the global one when absent. */
@@ -216,6 +236,15 @@ export function codeFromLocation(search: string): string {
   return new URLSearchParams(search).get('camp') ?? '';
 }
 
+/**
+ * The Accept-Language of a call: the titles in content, the messages in
+ * language (`da, nl;q=0.9`).
+ */
+export function acceptLanguage(language?: Language, content?: Language): string {
+  if (content && language && content !== language) return `${content}, ${language};q=0.9`;
+  return content || language || '';
+}
+
 /** Makes a client of Camp's sign-up API. */
 export function createCampClient(options: CampOptions): CampClient {
   const base = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, '');
@@ -232,7 +261,8 @@ export function createCampClient(options: CampOptions): CampClient {
   const call = async <T>(method: string, path: string, body?: unknown, signup?: string): Promise<T> => {
     const headers: Record<string, string> = { Accept: 'application/json' };
 
-    if (options.language) headers['Accept-Language'] = options.language;
+    const accept = acceptLanguage(options.language, options.contentLanguage);
+    if (accept) headers['Accept-Language'] = accept;
     if (options.key) headers.Authorization = `Bearer ${options.key}`;
     else if (options.page) headers['Camp-Page'] = options.page;
     if (signup !== undefined) headers['Camp-Signup'] = signup;

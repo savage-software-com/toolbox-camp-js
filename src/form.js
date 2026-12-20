@@ -5,6 +5,11 @@
  *   <script src="https://camp.savage-software.com/form/v1.js" defer></script>
  *   <camp-signup key="camp_pk_…" event="EVENT-ID" lang="nl"></camp-signup>
  *
+ * lang is the language of the form: nl, en or it. content-lang is the
+ * language of the team's own titles, one of the languages the team chose
+ * at Account, such as da; a lang that is no language of the form is taken
+ * as content-lang, with the form in English.
+ *
  * Camp's own sign-up page uses the same form with the page's token (page="…")
  * instead of a key. The form talks to the sign-up API (/api/v1); the link in
  * the mail comes back to this page with ?camp=CODE, which confirms the
@@ -182,7 +187,10 @@
       this.root.append(h('link', { rel: 'stylesheet', href: `${origin}/assets/form-v1.css` }));
       this.box = h('div', { class: 'camp', part: 'form' });
       this.root.append(this.box);
-      this.lang = words[this.getAttribute('lang')] ? this.getAttribute('lang') : 'nl';
+      const lang = (this.getAttribute('lang') || '').toLowerCase();
+      const content = (this.getAttribute('content-lang') || '').toLowerCase();
+      this.lang = words[lang] ? lang : /^[a-z]{2,3}$/.test(lang) ? 'en' : 'nl';
+      this.content = /^[a-z]{2,3}$/.test(content) ? content : words[lang] || !/^[a-z]{2,3}$/.test(lang) ? '' : lang;
       this.w = words[this.lang];
       this.api = (this.getAttribute('api') || `${origin}/api/v1`).replace(/\/$/, '');
       this.code = new URLSearchParams(location.search).get('camp') || '';
@@ -190,7 +198,9 @@
     }
 
     headers(extra) {
-      const headers = { 'Accept-Language': this.lang, ...extra };
+      // The titles in content, the form's own words in lang.
+      const accept = this.content && this.content !== this.lang ? `${this.content}, ${this.lang};q=0.9` : this.lang;
+      const headers = { 'Accept-Language': accept, ...extra };
       if (this.getAttribute('page')) headers['Camp-Page'] = this.getAttribute('page');
       else headers.Authorization = `Bearer ${this.getAttribute('key') || ''}`;
       return headers;

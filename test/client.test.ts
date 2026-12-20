@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { CampError, codeFromLocation, createCampClient, ERROR_CODES } from '../src/index.js';
+import { acceptLanguage, CampError, codeFromLocation, createCampClient, ERROR_CODES, LANGUAGES } from '../src/index.js';
 
 interface Sent {
   url: string;
@@ -44,6 +44,26 @@ test('a public key signs up, with the language and the key', async () => {
   assert.equal(sent[0]?.method, 'POST');
   assert.equal(sent[0]?.headers.Authorization, 'Bearer camp_pk_x');
   assert.equal(sent[0]?.headers['Accept-Language'], 'it');
+});
+
+// A team with Danish guests: the titles in Danish, Camp's own words in Dutch.
+test('the titles in a language of the team, such as da, the messages in nl', async () => {
+  const { sent, fetcher } = fake(
+    200,
+    { id: 'ev', title: 'Sommerlejr', meals: [{ id: 'm1', title: 'Morgenmad' }] },
+    { 'Content-Language': 'da' },
+  );
+  const camp = createCampClient({ key: 'camp_pk_x', language: 'nl', contentLanguage: 'da', fetch: fetcher });
+
+  const form = await camp.event('ev');
+
+  assert.equal(form.title, 'Sommerlejr');
+  assert.equal(sent[0]?.headers['Accept-Language'], 'da, nl;q=0.9');
+
+  assert.equal(acceptLanguage('nl', 'nl'), 'nl');
+  assert.equal(acceptLanguage(undefined, 'da'), 'da');
+  assert.equal(acceptLanguage('it'), 'it');
+  assert.equal(acceptLanguage(), '');
 });
 
 test('the own page sends its token, and the link its code', async () => {
@@ -101,6 +121,15 @@ test('the error codes are those of openapi.json', () => {
   const codes = contract.components.schemas.Problem.properties.error.enum as string[];
 
   assert.deepEqual([...ERROR_CODES].sort(), [...codes].sort());
+});
+
+// Camp's own messages and names come in nl, it or en; the titles in any language of the team.
+test('the languages of the messages are those of openapi.json', () => {
+  const contract = JSON.parse(readFileSync(new URL('../../openapi.json', import.meta.url), 'utf8'));
+  const form = contract.components.schemas.EventForm.properties.language.enum as string[];
+
+  assert.deepEqual([...form].sort(), [...LANGUAGES].sort());
+  assert.match(contract.info.description, /Content-Language/);
 });
 
 // Every operation of the contract has its method in the client.
