@@ -64,6 +64,16 @@ export interface EventForm extends EventSummary {
   diets: Code[];
   allergens: Code[];
   consent: { version: number; text: string; minors: string };
+  /** The tick for the team's newsletter; left out when the team has none. */
+  newsletter?: Newsletter;
+}
+
+/** The tick for the team's newsletter. Show it off, and apart from any other consent. */
+export interface Newsletter {
+  /** The sentence beside the tick, in the language asked. */
+  text: string;
+  /** What to send as newsletter when the tick is set: it says which sentence was shown. */
+  key: string;
 }
 
 /** An allergen, severe or not: severe counts traces too. */
@@ -94,6 +104,8 @@ export interface SignupInput {
   email?: string;
   language?: MessageLanguage;
   people: PersonInput[];
+  /** Newsletter.key when the visitor set its tick; empty or left out otherwise. */
+  newsletter?: string;
 }
 
 /** One's own sign-up, for whoever has the code of its link. */
@@ -151,6 +163,7 @@ export const ERROR_CODES = [
   'closed',
   'full',
   'expired',
+  'not_payable',
   'failed',
 ] as const;
 
@@ -217,6 +230,8 @@ export interface CampClient {
   change(code: string, signup: SignupInput): Promise<OwnSignup>;
   /** Cancel one's own sign-up: its people and their diets go at once. */
   cancel(code: string): Promise<void>;
+  /** The page where what is still open of one's own sign-up is paid online; empty when it is paid. */
+  pay(code: string): Promise<string>;
   /** Mail the link again; the answer is the same whether the address signed up or not. */
   sendLink(eventId: string, email: string): Promise<CheckMail>;
   /** The state of a sign-up of the team. */
@@ -309,6 +324,7 @@ export function createCampClient(options: CampOptions): CampClient {
     current: async (code) => (await call<{ signup: OwnSignup }>('GET', '/signups/current', undefined, code)).signup,
     change: async (code, signup) => (await call<{ signup: OwnSignup }>('PUT', '/signups/current', signup, code)).signup,
     cancel: (code) => call<void>('DELETE', '/signups/current', undefined, code),
+    pay: async (code) => (await call<{ pay_url: string }>('POST', '/signups/current/pay', undefined, code)).pay_url,
     sendLink: (eventId, email) => call<CheckMail>('POST', '/signups/link', { event: eventId, email }),
     status: async (signupId) =>
       (await call<{ status: OwnSignup['status'] | 'cancelled' }>('GET', `/signups/${path(signupId)}`)).status,

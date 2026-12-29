@@ -50,6 +50,21 @@ team's own system under their own code (`putByRef`), and reads the numbers
 per meal (`counts`). A refusal is a `CampError` with `code`, `message` (in
 the language asked) and `fields`.
 
+## The newsletter
+
+When the team asks consent for its newsletter in Camp, the ready-made form
+shows that tick by itself: off, and apart from the consent for diets. In a
+form of your own, show `form.newsletter.text` beside a tick that is off and
+send its key only when the visitor set it:
+
+```js
+await camp.signUp(eventId, { name, email, people, newsletter: tick.checked ? form.newsletter.key : '' });
+```
+
+The yes counts once the sign-up is confirmed with the link in the mail.
+Whoever wants to stop does so with Camp, with the link in every mail; the
+website needs nothing for that.
+
 ## Languages
 
 Camp's own messages and names come in `nl`, `en` or `it` (`language`, or

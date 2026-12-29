@@ -341,6 +341,53 @@
         ]
       }
     },
+    "/signups/current/pay": {
+      "post": {
+        "operationId": "payOwnSignup",
+        "tags": [
+          "signups"
+        ],
+        "summary": "The page in the team's Shop where what is still open is paid online.",
+        "responses": {
+          "200": {
+            "description": "Where to send the buyer; empty when it turns out to be paid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "pay_url"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "pay_url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signup"
+          }
+        ]
+      }
+    },
     "/signups/{signup}": {
       "get": {
         "operationId": "getSignupStatus",
@@ -550,6 +597,7 @@
               "not_found",
               "closed",
               "full",
+              "not_payable",
               "expired",
               "failed"
             ]
@@ -651,7 +699,8 @@
           "day",
           "moment",
           "title",
-          "name"
+          "name",
+          "price"
         ],
         "additionalProperties": false,
         "properties": {
@@ -678,6 +727,11 @@
           "name": {
             "type": "string",
             "description": "As a form shows it, such as «vr 9 jul · diner»."
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "What it costs on top per person, in cents; 0 for a meal that is included."
           }
         }
       },
@@ -721,7 +775,20 @@
           "age_groups",
           "diets",
           "allergens",
-          "consent"
+          "consent",
+          "starts_at",
+          "ends_at",
+          "when",
+          "ages",
+          "price_text",
+          "description",
+          "meeting_point",
+          "start",
+          "attributes",
+          "photos",
+          "called_off",
+          "food",
+          "pay"
         ],
         "properties": {
           "id": {
@@ -788,8 +855,9 @@
           "age_groups": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Code"
-            }
+              "$ref": "#/components/schemas/AgeGroup"
+            },
+            "description": "The age groups that may come."
           },
           "diets": {
             "type": "array",
@@ -805,6 +873,88 @@
           },
           "consent": {
             "$ref": "#/components/schemas/Consent"
+          },
+          "starts_at": {
+            "type": "string",
+            "description": "Such as 09:30; empty without a time."
+          },
+          "ends_at": {
+            "type": "string"
+          },
+          "when": {
+            "type": "string",
+            "description": "The days and the times in words, in the language asked."
+          },
+          "ages": {
+            "type": "string",
+            "description": "Who may come in words, such as «Vanaf 4 jaar. Niet voor peuters.»; empty when everyone may."
+          },
+          "price_text": {
+            "type": "string",
+            "description": "What a person pays in words; empty when it costs nothing."
+          },
+          "description": {
+            "type": "string"
+          },
+          "meeting_point": {
+            "type": "string"
+          },
+          "start": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Start"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attribute"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Photo"
+            }
+          },
+          "called_off": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the event does not go on; null while it does."
+          },
+          "food": {
+            "type": "boolean",
+            "description": "Whether there are meals; without them there are no diets or allergens to ask."
+          },
+          "pay": {
+            "type": "object",
+            "required": [
+              "online",
+              "cash",
+              "card"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "online": {
+                "type": "boolean"
+              },
+              "cash": {
+                "type": "boolean"
+              },
+              "card": {
+                "type": "boolean"
+              }
+            },
+            "description": "How people pay: online, and in cash or by card on location."
+          },
+          "newsletter": {
+            "$ref": "#/components/schemas/Newsletter"
           }
         }
       },
@@ -909,6 +1059,13 @@
               }
             ],
             "description": "Needed when diets, allergies or a note are given."
+          },
+          "extras": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The IDs of the meals they take that cost extra; «all» leaves those out."
           }
         }
       },
@@ -945,6 +1102,10 @@
             "items": {
               "$ref": "#/components/schemas/PersonInput"
             }
+          },
+          "newsletter": {
+            "type": "string",
+            "description": "The key of the newsletter shown, when the visitor set its tick; empty or absent otherwise."
           }
         }
       },
@@ -1007,7 +1168,9 @@
           "diets",
           "diet_other",
           "allergies",
-          "note"
+          "note",
+          "age_name",
+          "extras"
         ],
         "additionalProperties": false,
         "properties": {
@@ -1054,6 +1217,17 @@
               "parent",
               "organiser"
             ]
+          },
+          "age_name": {
+            "type": "string",
+            "description": "The age group in the language asked."
+          },
+          "extras": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The IDs of the meals they take that cost extra."
           }
         }
       },
@@ -1067,7 +1241,11 @@
           "language",
           "people",
           "event",
-          "changeable"
+          "changeable",
+          "amount",
+          "due",
+          "prices",
+          "online"
         ],
         "additionalProperties": false,
         "properties": {
@@ -1123,6 +1301,88 @@
           "changeable": {
             "type": "boolean",
             "description": "Whether the event still takes changes."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "What it costs, in cents: Camp works it out, by the prices of the day the sign-up was made."
+          },
+          "due": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "What a confirmed sign-up still has to pay, in cents."
+          },
+          "prices": {
+            "type": "object",
+            "required": [
+              "age_groups",
+              "meals"
+            ],
+            "additionalProperties": false,
+            "description": "The prices of this sign-up in cents, by age group and by the ID of a meal that costs extra.",
+            "properties": {
+              "age_groups": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              },
+              "meals": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "online": {
+            "type": "object",
+            "required": [
+              "due",
+              "pay_by",
+              "processing",
+              "paid",
+              "back",
+              "back_until"
+            ],
+            "additionalProperties": false,
+            "description": "Paying online, in cents.",
+            "properties": {
+              "due": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "What can be paid online now, with POST /signups/current/pay."
+              },
+              "pay_by": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "Until when a sign-up that waits for its payment holds its places."
+              },
+              "processing": {
+                "type": "boolean",
+                "description": "Whether a payment is on its way."
+              },
+              "paid": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "back": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "What goes back to who cancels now."
+              },
+              "back_until": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "The last day to cancel with the money back."
+              }
+            }
           }
         }
       },
@@ -1296,6 +1556,126 @@
             }
           }
         }
+      },
+      "AgeGroup": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "price"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "In the language asked."
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "What a person of this age group pays, in cents."
+          }
+        }
+      },
+      "Attribute": {
+        "type": "object",
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "description": "Something the organiser says of the event, such as «Afstand»: «12 km»."
+      },
+      "Photo": {
+        "type": "object",
+        "required": [
+          "url",
+          "caption",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          }
+        }
+      },
+      "Start": {
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude",
+          "route_url",
+          "map_url",
+          "map_by",
+          "map_by_url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "route_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Opens the map app of the visitor's device."
+          },
+          "map_url": {
+            "type": "string",
+            "description": "A picture of the place, with the place in its middle; empty without a map."
+          },
+          "map_by": {
+            "type": "string",
+            "description": "Who made the map: show it with the map, as a link to map_by_url."
+          },
+          "map_by_url": {
+            "type": "string"
+          }
+        }
+      },
+      "Newsletter": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The sentence beside the tick, in the language asked."
+          },
+          "key": {
+            "type": "string",
+            "description": "What to send as newsletter when the tick is set: it says which sentence was shown."
+          }
+        },
+        "required": [
+          "text",
+          "key"
+        ],
+        "additionalProperties": false,
+        "description": "The tick for the team's newsletter; absent when the team has none. Show it off, and apart from the terms and any other consent. The yes counts once the order or sign-up is confirmed."
       }
     }
   }

@@ -46,6 +46,21 @@ test('a public key signs up, with the language and the key', async () => {
   assert.equal(sent[0]?.headers['Accept-Language'], 'it');
 });
 
+// The tick of the newsletter goes along as the key of its sentence, in the
+// client and in the ready-made form.
+test('the tick for the newsletter goes along with the sign-up', async () => {
+  const { sent, fetcher } = fake(202, { next: 'check_mail' });
+  const camp = createCampClient({ key: 'camp_pk_x', fetch: fetcher });
+
+  await camp.signUp('ev', { name: 'A', people: [{ label: 'A', age_group: 'adult' }], newsletter: 'news-1' });
+
+  assert.deepEqual(
+    sent.map((s) => (s.body as { newsletter: string }).newsletter),
+    ['news-1'],
+  );
+  assert.match(readFileSync(new URL('../../src/form.js', import.meta.url), 'utf8'), /newsletter/);
+});
+
 // A team with Danish guests: the titles in Danish, Camp's own words in Dutch.
 test('the titles in a language of the team, such as da, the messages in nl', async () => {
   const { sent, fetcher } = fake(
@@ -147,6 +162,7 @@ test('every operation of openapi.json is in the client', () => {
     getOwnSignup: 'current',
     changeOwnSignup: 'change',
     cancelOwnSignup: 'cancel',
+    payOwnSignup: 'pay',
     getSignupStatus: 'status',
     putSignupByRef: 'putByRef',
     getCounts: 'counts',
