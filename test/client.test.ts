@@ -40,7 +40,7 @@ test('a public key signs up, with the language and the key', async () => {
   });
 
   assert.equal(answer.next, 'check_mail');
-  assert.equal(sent[0]?.url, 'https://camp.savage-software.com/api/v1/events/ev%201/signups');
+  assert.equal(sent[0]?.url, 'https://camp.qumina.com/api/v1/events/ev%201/signups');
   assert.equal(sent[0]?.method, 'POST');
   assert.equal(sent[0]?.headers.Authorization, 'Bearer camp_pk_x');
   assert.equal(sent[0]?.headers['Accept-Language'], 'it');

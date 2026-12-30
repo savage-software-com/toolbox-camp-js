@@ -1,7 +1,7 @@
 # @savage-software/toolbox-camp
 
 The JavaScript and TypeScript client of the sign-up API of
-[Camp](https://camp.savage-software.com), the tool of the Savage Software
+[Camp](https://camp.qumina.com), the tool of the Savage Software
 Toolbox for cooking for groups, with its ready-made form `<camp-signup>`.
 
 ## The form
@@ -10,7 +10,7 @@ On a page of a site the team added in Camp (Settings › Own site), with the
 team's public key:
 
 ```html
-<script src="https://camp.savage-software.com/form/v1.js" defer></script>
+<script src="https://camp.qumina.com/form/v1.js" defer></script>
 <camp-signup key="camp_pk_…" event="EVENT-ID" lang="nl"></camp-signup>
 ```
 

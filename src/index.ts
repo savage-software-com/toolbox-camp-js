@@ -1,6 +1,6 @@
 /**
  * The JavaScript and TypeScript client of Camp's sign-up API
- * (https://camp.savage-software.com/api/v1, openapi.json in this package).
+ * (https://camp.qumina.com/api/v1, openapi.json in this package).
  *
  * In a browser, on one of the team's own sites, use the public key:
  *
@@ -192,14 +192,14 @@ export interface CampOptions {
    * team translated them, otherwise as the team wrote them.
    */
   contentLanguage?: Language;
-  /** Camp's API; https://camp.savage-software.com/api/v1 when absent. */
+  /** Camp's API; https://camp.qumina.com/api/v1 when absent. */
   baseUrl?: string;
   /** The fetch to use; the global one when absent. */
   fetch?: typeof fetch;
 }
 
 /** The default address of the API. */
-export const DEFAULT_BASE_URL = 'https://camp.savage-software.com/api/v1';
+export const DEFAULT_BASE_URL = 'https://camp.qumina.com/api/v1';
 
 /** The client of Camp's sign-up API. */
 export interface CampClient {

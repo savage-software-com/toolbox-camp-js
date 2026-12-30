@@ -2,7 +2,7 @@
  * Camp's sign-up form, version 1: <camp-signup>.
  *
  * On a team's own site:
- *   <script src="https://camp.savage-software.com/form/v1.js" defer></script>
+ *   <script src="https://camp.qumina.com/form/v1.js" defer></script>
  *   <camp-signup key="camp_pk_…" event="EVENT-ID" lang="nl"></camp-signup>
  *
  * lang is the language of the form: nl, en or it. content-lang is the
